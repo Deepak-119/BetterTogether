@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
+import { toast } from "react-toastify";
 
 const Donate = () => {
   const [name, setName] = useState("");
@@ -11,12 +12,14 @@ const Donate = () => {
   const handleCheckout = async (e) => {
     e.preventDefault();
 
-    if (!amount || amount <= 0) {
-      alert("Please enter a valid donation amount.");
+    if (!amount || Number(amount) <= 0) {
+      toast.error("Please enter a valid donation amount");
       return;
     }
 
     setDisableBtn(true);
+    const toastId = toast.loading("Opening payment window...");
+
     try {
       const { data } = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}/api/v1/payment/checkout`,
@@ -32,13 +35,24 @@ const Donate = () => {
         description: message || "Thank you for your support!",
         order_id: data.order.id,
         handler: function (response) {
-          alert("Payment Successful!");
+          toast.success("Payment successful! Thank you ❤️");
           console.log("Payment ID:", response.razorpay_payment_id);
+          setAmount("");
+          setName("");
+          setEmail("");
+          setMessage("");
+          setDisableBtn(false);
+        },
+        modal: {
+          ondismiss: function () {
+            toast.info("Payment cancelled");
+            setDisableBtn(false);
+          },
         },
         prefill: {
           name,
           email,
-          contact: 9999999999,
+          contact: "9999999999",
         },
         notes: {
           message,
@@ -49,11 +63,17 @@ const Donate = () => {
       };
 
       const razor = new window.Razorpay(options);
+      razor.on("payment.failed", function () {
+        toast.error("Payment failed, please try again");
+        setDisableBtn(false);
+      });
+
+      toast.dismiss(toastId);
       razor.open();
     } catch (error) {
       console.error("Payment Error:", error);
-      alert("Something went wrong! Try again.");
-    } finally {
+      toast.dismiss(toastId);
+      toast.error("Something went wrong! Try again.");
       setDisableBtn(false);
     }
   };
@@ -92,7 +112,9 @@ const Donate = () => {
           onChange={(e) => setMessage(e.target.value)}
         />
         <button type="submit" className="btn" disabled={disableBtn}>
-          Donate {amount ? `₹${amount}` : "₹0"}
+          {disableBtn
+            ? "Processing..."
+            : `Donate ${amount ? `₹${amount}` : "₹0"}`}
         </button>
       </form>
     </section>

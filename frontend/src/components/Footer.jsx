@@ -77,9 +77,9 @@ const Footer = () => {
       </div>
 
       {/* Footer Bottom Line */}
-      <div style={{ color:"white", textAlign: "center", marginTop: "2rem", width: "100%" }}>
-        <p>© {new Date().getFullYear()} Designed and Developed by Deepak Kumar</p>
-      </div>
+      <div className="copyright">
+  <p>© {new Date().getFullYear()} Designed and Developed by Deepak Kumar</p>
+</div>
     </footer>
   );
 };
