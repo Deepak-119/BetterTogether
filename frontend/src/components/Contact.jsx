@@ -7,29 +7,33 @@ const Contact = () => {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    await axios
-      .post(
-        "http://localhost:4000/api/v1/message/send",
+    setLoading(true);
+    try {
+      const res = await axios.post(
+        `${import.meta.env.VITE_BACKEND_URL}/api/v1/message/send`,
         { name, email, phone, message },
         {
           withCredentials: true,
           headers: { "Content-Type": "application/json" },
         }
-      )
-      .then((res) => {
-        setName("");
-        setEmail("");
-        setPhone("");
-        setMessage("");
-        toast.success(res.data.message);
-      })
-      .catch((error) => {
-        console.error(error);
-        toast.error(error.response.data.message);
-      });
+      );
+      setName("");
+      setEmail("");
+      setPhone("");
+      setMessage("");
+      toast.success(res.data.message);
+    } catch (error) {
+      console.error(error);
+      toast.error(
+        error.response?.data?.message || "Something went wrong! Try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -64,8 +68,8 @@ const Contact = () => {
               placeholder="Message"
               onChange={(e) => setMessage(e.target.value)}
             />
-            <button className="btn" type="submit">
-              Send Message
+            <button className="btn" type="submit" disabled={loading}>
+              {loading ? "Sending..." : "Send Message"}
             </button>
           </form>
         </div>
